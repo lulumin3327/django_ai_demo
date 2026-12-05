@@ -174,7 +174,7 @@ django_ai_demo/
 ### 2. Clone 專案
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/lulumin3327/django_ai_demo
 cd django_ai_demo
 ```
 
