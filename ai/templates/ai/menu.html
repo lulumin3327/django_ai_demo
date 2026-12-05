@@ -1,0 +1,29 @@
+{% extends "ai/base.html" %}
+
+{% block title %}灰燼誓約 ASHEN OATH{% endblock %}
+{% block chapter %}{{ chapter }}{% endblock %}
+{% block body_class %}{% if menu_bg %}has-menu-bg{% endif %}{% endblock %}
+
+{% block content %}
+<section class="sheet menu-sheet">
+    {% if logo_url %}
+        <img class="logo" src="{{ logo_url }}" alt="">
+    {% endif %}
+    <p class="eyebrow">Dark Fantasy TRPG</p>
+    <h1>ASHEN OATH</h1>
+    <p class="subtitle">灰燼誓約</p>
+    <div class="rule"></div>
+    <p class="intro">{{ intro }}</p>
+
+    <div class="menu-actions">
+        <a class="button" href="{% url 'character_create' %}">新的冒險</a>
+        {% if can_continue %}
+            <a class="button" href="{% url 'game_play' %}">繼續冒險</a>
+        {% endif %}
+        {% if can_review %}
+            <a class="button button-quiet" href="{% url 'game_ending' %}">觀看結局</a>
+        {% endif %}
+    </div>
+    <p class="fine">原本的 AI 對話練習仍保留在 <a href="{% url 'ai_chat' %}">聊天頁</a>。返回主選單不會刪除進度。</p>
+</section>
+{% endblock %}

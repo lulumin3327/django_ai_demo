@@ -1,0 +1,167 @@
+{% extends "ai/base.html" %}
+{% load static %}
+
+{% block title %}{{ game.character_name }} — 灰燼誓約{% endblock %}
+{% block chapter %}{{ chapter }}{% endblock %}
+
+{% block content %}
+<div class="play-shell">
+    <aside class="panel">
+        <p class="eyebrow">{{ job.english }}</p>
+        <h2>{{ game.character_name }}</h2>
+        <p class="job-name">{{ job.name }}</p>
+
+        <div class="stat-block">
+            <div class="stat-head">
+                <span>生命</span>
+                <span>{{ game.hp }} / {{ game.max_hp }}</span>
+            </div>
+            <div class="meter" aria-label="生命值 {{ game.hp }} / {{ game.max_hp }}">
+                <span class="meter-fill meter-hp" data-width="{{ hp_percent }}"></span>
+            </div>
+        </div>
+
+        <div class="stat-block">
+            <div class="stat-head">
+                <span>理智</span>
+                <span>{{ game.san }} / {{ game.max_san }}</span>
+            </div>
+            <div class="meter" aria-label="理智值 {{ game.san }} / {{ game.max_san }}">
+                <span class="meter-fill meter-san" data-width="{{ san_percent }}"></span>
+            </div>
+        </div>
+
+        <ul class="ability-list">
+            <li><span>力量</span><b>{{ game.strength }}</b><small>{{ modifiers.strength }}</small></li>
+            <li><span>敏捷</span><b>{{ game.dexterity }}</b><small>{{ modifiers.dexterity }}</small></li>
+            <li><span>智力</span><b>{{ game.intelligence }}</b><small>{{ modifiers.intelligence }}</small></li>
+        </ul>
+        <p class="fine">調整值顯示在數字右側。自然 20 為大成功，自然 1 為大失敗。</p>
+    </aside>
+
+    <section class="panel story-panel">
+        <div class="scene {% if scene.image_url %}has-image{% else %}is-fallback{% endif %}" data-scene>
+            {% if scene.image_url %}
+                <img class="scene-img" src="{{ scene.image_url }}" alt="" data-fallback>
+            {% endif %}
+            <div class="scene-copy">
+                <p class="scene-kicker">{{ scene.english }}</p>
+                <h2>{{ scene.name }}</h2>
+                <p>{{ scene.caption }}</p>
+            </div>
+        </div>
+
+        {% if in_combat %}
+            <div class="combat-box">
+                <div class="stat-head">
+                    <span>空洞骷髏</span>
+                    <span>{{ combat.enemy_hp }} / {{ combat.enemy_max_hp }}</span>
+                </div>
+                <div class="meter" aria-label="怪物生命 {{ combat.enemy_hp }} / {{ combat.enemy_max_hp }}">
+                    <span class="meter-fill meter-enemy" data-width="{{ enemy_percent }}"></span>
+                </div>
+                <p class="fine">防禦難度 12。攻擊加成 +2，命中傷害 5。防禦可提高你的難度並使傷害減半。</p>
+            </div>
+        {% endif %}
+
+        <div class="log" data-log>
+            {% for message in chronicle %}
+                <article class="log-entry log-{{ message.kind }}">
+                    <p class="log-kind">
+                        {% if message.kind == "gm" %}主持人
+                        {% elif message.kind == "player" %}你
+                        {% elif message.kind == "dice" %}判定
+                        {% else %}系統{% endif %}
+                    </p>
+                    <p class="log-text">{{ message.content }}</p>
+                </article>
+            {% empty %}
+                <p class="fine">冒險紀錄會出現在這裡。</p>
+            {% endfor %}
+        </div>
+
+        <p class="hint">{{ hint }}</p>
+
+        <form class="action-form" method="post" action="{% url 'game_action' %}" data-game-form>
+            {% csrf_token %}
+            <div class="action-row">
+                {% for action in actions %}
+                    {% if action.id != "free" %}
+                        <button type="submit" name="action" value="{{ action.id }}">{{ action.label }}</button>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </form>
+
+        {% if not in_combat %}
+            <form class="free-form" method="post" action="{% url 'game_action' %}" data-game-form>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="free">
+                <label class="field">
+                    <span>自由行動</span>
+                    <textarea name="text" maxlength="500" required placeholder="{{ free_placeholder }}"></textarea>
+                </label>
+                <button class="button" type="submit">送出行動</button>
+            </form>
+        {% endif %}
+        <p class="fine">生命、理智、物品與骰子都由伺服器計算。主持人的文字不會改寫這些結果。</p>
+    </section>
+
+    <aside class="panel">
+        <section>
+            <h2>背包</h2>
+            {% if items %}
+                <ul class="item-list">
+                    {% for item in items %}
+                        <li data-item class="{% if not item.image_url %}is-fallback{% endif %}">
+                            {% if item.image_url %}
+                                <img src="{{ item.image_url }}" alt="" data-fallback>
+                            {% else %}
+                                <span class="rune">{{ item.name|first }}</span>
+                            {% endif %}
+                            <span>
+                                <strong>{{ item.name }}</strong>
+                                <small>x{{ item.quantity }}　{{ item.english }}</small>
+                                <small>{{ item.description }}</small>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="fine">背包還是空的。</p>
+            {% endif %}
+        </section>
+
+        <section>
+            <h2>目前任務</h2>
+            <ul class="quest-list">
+                {% for quest in quests %}
+                    <li class="{% if quest.done %}is-done{% endif %}">{{ quest.title }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section>
+            <h2>區域規則</h2>
+            <ul class="rule-list">
+                {% for rule in rules %}
+                    <li>{{ rule }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section data-portrait class="{% if not npc.image %}is-fallback{% endif %}">
+            <h2>相遇的人</h2>
+            {% if npc.image %}
+                <img class="portrait" src="{{ npc.image }}" alt="" data-fallback>
+            {% endif %}
+            <p class="npc-name">{{ npc.title }}</p>
+            <p class="fine">{{ npc.text }}</p>
+        </section>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'ai/js/game.js' %}"></script>
+{% endblock %}

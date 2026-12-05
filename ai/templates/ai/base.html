@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}灰燼誓約{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'ai/css/game.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}" {% if menu_bg %}style="--menu-bg: url('{{ menu_bg }}')"{% endif %}>
+    <header class="topbar">
+        <a class="brand" href="{% url 'game_menu' %}">ASHEN OATH</a>
+        <span class="chapter">{% block chapter %}灰燼誓約{% endblock %}</span>
+    </header>
+
+    {% if messages %}
+        <div class="notice-list">
+            {% for message in messages %}
+                <p class="notice">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="page">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,56 @@
+{% extends "ai/base.html" %}
+
+{% block title %}第一章完成 — 灰燼誓約{% endblock %}
+{% block chapter %}{{ chapter }}{% endblock %}
+
+{% block content %}
+<section class="sheet ending-sheet">
+    <p class="eyebrow">Chapter Complete</p>
+    <h1>冒險完成</h1>
+    <p class="subtitle">{{ chapter }}</p>
+    <div class="rule"></div>
+    <p class="ending-text">{{ ending_text }}</p>
+
+    <dl class="summary">
+        <div>
+            <dt>角色</dt>
+            <dd>{{ game.character_name }}　{{ job.name }}</dd>
+        </div>
+        <div>
+            <dt>剩餘生命 / 理智</dt>
+            <dd>{{ game.hp }} / {{ game.max_hp }}　·　{{ game.san }} / {{ game.max_san }}</dd>
+        </div>
+        <div>
+            <dt>背包</dt>
+            <dd>{{ items|join:"、" }}</dd>
+        </div>
+        <div>
+            <dt>骰子判定</dt>
+            <dd>{{ dice_count }} 次</dd>
+        </div>
+        <div>
+            <dt>說書人</dt>
+            <dd>{{ game.provider }}</dd>
+        </div>
+    </dl>
+
+    <div class="log ending-log">
+        {% for message in chronicle %}
+            <article class="log-entry log-{{ message.kind }}">
+                <p class="log-kind">
+                    {% if message.kind == "gm" %}主持人
+                    {% elif message.kind == "player" %}你
+                    {% elif message.kind == "dice" %}判定
+                    {% else %}系統{% endif %}
+                </p>
+                <p class="log-text">{{ message.content }}</p>
+            </article>
+        {% endfor %}
+    </div>
+
+    <div class="menu-actions">
+        <a class="button" href="{% url 'character_create' %}">重新開始</a>
+        <a class="button button-quiet" href="{% url 'game_menu' %}">返回主選單</a>
+    </div>
+</section>
+{% endblock %}

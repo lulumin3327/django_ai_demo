@@ -1,0 +1,48 @@
+{% extends "ai/base.html" %}
+
+{% block title %}建立角色 — 灰燼誓約{% endblock %}
+{% block chapter %}{{ chapter }}{% endblock %}
+
+{% block content %}
+<section class="sheet">
+    <p class="eyebrow">Character</p>
+    <h1>建立角色</h1>
+    <p class="intro">能力值由伺服器依照職業設定。這個頁面不能改寫力量、生命或理智。</p>
+
+    <form method="post" class="create-form" data-game-form>
+        {% csrf_token %}
+
+        <label class="field">
+            <span>{{ form.name.label }}</span>
+            {{ form.name }}
+            {{ form.name.errors }}
+        </label>
+
+        <fieldset class="class-grid">
+            <legend>選擇職業</legend>
+            {% for job in classes %}
+                <label class="class-card">
+                    <input type="radio" name="character_class" value="{{ job.key }}" {% if form.character_class.value == job.key or not form.character_class.value and forloop.first %}checked{% endif %}>
+                    <span class="class-body">
+                        <span class="class-kicker">{{ job.english }}</span>
+                        <strong>{{ job.name }}</strong>
+                        <span class="class-summary">{{ job.summary }}</span>
+                        <span class="stat-line">力量 {{ job.strength }}　敏捷 {{ job.dexterity }}　智力 {{ job.intelligence }}</span>
+                        <span class="stat-line">生命 {{ job.hp }}　理智 {{ job.san }}</span>
+                    </span>
+                </label>
+            {% endfor %}
+            {{ form.character_class.errors }}
+        </fieldset>
+
+        <label class="field">
+            <span>{{ form.provider.label }}</span>
+            {{ form.provider }}
+            {{ form.provider.errors }}
+            <small>Ollama 使用本機服務。OpenAI 與 NVIDIA 的金鑰只放在伺服器環境變數，不會送到瀏覽器。</small>
+        </label>
+
+        <button class="button" type="submit">開始冒險</button>
+    </form>
+</section>
+{% endblock %}
