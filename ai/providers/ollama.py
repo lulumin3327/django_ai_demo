@@ -29,14 +29,13 @@ class OllamaProvider:
 
         payload = {
             "model": self.model,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
+            "messages": [{"role": "user", "content": prompt}],
             "stream": False,
-        }
+            "options": {
+                "num_predict": 256,
+                "temperature": 0.7,
+                },
+            }
 
         try:
             # 記錄請求開始時間
