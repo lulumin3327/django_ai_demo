@@ -1,5 +1,6 @@
 
 import requests
+import time
 
 from ai.exceptions import AIError
 
@@ -38,11 +39,23 @@ class OllamaProvider:
         }
 
         try:
+            # 記錄請求開始時間
+            start_time = time.time()
+
+            print("[Ollama] 開始請求")
+            print(f"[Ollama] Model: {self.model}")
+            print(f"[Ollama] Prompt 長度: {len(prompt)} 字元")
+            print(f"[Ollama] 實際 Prompt：\n{prompt}")
+
             response = self.session.post(
                 url,
                 json=payload,
                 timeout=(3.05, 120),
             )
+
+            # 顯示 HTTP 回應時間
+            elapsed = time.time() - start_time
+            print(f"[Ollama] HTTP 回應時間: {elapsed:.2f} 秒")
 
             # HTTP 狀態碼不是成功狀態時，產生 HTTPError
             response.raise_for_status()
@@ -72,21 +85,29 @@ class OllamaProvider:
             return content
 
         except requests.Timeout as exc:
+            print("[Ollama] 請求逾時")
+
             raise AIError(
                 "Ollama 連線逾時，請稍後再試。"
             ) from exc
 
         except requests.ConnectionError as exc:
+            print(f"[Ollama] 連線失敗: {exc}")
+
             raise AIError(
                 "無法連接 Ollama，請確認 Ollama 正在執行。"
             ) from exc
 
         except requests.HTTPError as exc:
+            print(f"[Ollama] HTTP 錯誤: {exc}")
+
             raise AIError(
                 "Ollama 伺服器回應錯誤，請確認模型或 API 設定。"
             ) from exc
 
         except requests.exceptions.JSONDecodeError as exc:
+            print(f"[Ollama] JSON 解析失敗: {exc}")
+
             raise AIError(
                 "Ollama 回傳的資料不是有效的 JSON。"
             ) from exc
@@ -95,6 +116,8 @@ class OllamaProvider:
             raise
 
         except requests.RequestException as exc:
+            print(f"[Ollama] 請求錯誤: {exc}")
+
             raise AIError(
                 "Ollama 發生連線或請求錯誤，請稍後再試。"
             ) from exc
