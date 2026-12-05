@@ -1,3 +1,4 @@
+
 from django.contrib.staticfiles import finders
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
@@ -130,7 +131,13 @@ class GameFlowTests(TestCase):
         def broken(session):
             raise AIError("無法連接 Ollama，請確認 Ollama 正在執行。")
 
-        game, warning = create_game("other-key", "灰行者", "rogue", "ollama", narrator=broken)
+        game, warning = create_game(
+            "other-key",
+            "灰行者",
+            "rogue",
+            "ollama",
+            narrator=broken,
+        )
         self.assertIn("灰燼", game.messages.get().content)
         self.assertIn("Ollama", warning)
         self.assertEqual(game.dexterity, 16)
@@ -158,8 +165,10 @@ class GameFlowTests(TestCase):
         self.game.refresh_from_db()
         self.assertEqual(self.game.hp, 100)
         self.assertEqual(read_inventory(self.game)["health_potion"], 0)
+
         with self.assertRaises(ActionError):
             self.act("use_potion")
+
         self.game.refresh_from_db()
         self.assertEqual(self.game.hp, 100)
 
@@ -170,10 +179,16 @@ class GameFlowTests(TestCase):
         self.assertTrue(self.game.flags["dice_attempted"])
         self.assertTrue(self.game.flags["found_hint"])
 
+        # 廢祠不能直接前往攤位，必須先回村莊
+        self.act("move_village")
         self.act("move_shop")
         self.act("ask_bell")
+
+        # 攤位不能直接前往廢祠，必須先回村莊
+        self.act("move_village")
         self.act("move_ruins")
         self.act("search_ruins", rolls=[15])
+
         self.game.refresh_from_db()
         self.assertEqual(read_inventory(self.game)["old_key"], 1)
         self.assertTrue(self.game.flags["has_old_key"])
@@ -181,8 +196,10 @@ class GameFlowTests(TestCase):
     def test_basement_stays_locked_without_the_key(self):
         self.game.location = "tower"
         self.game.save(update_fields=["location"])
+
         with self.assertRaises(ActionError) as caught:
             self.act("use_key")
+
         self.assertIn("鑰匙", str(caught.exception))
         self.game.refresh_from_db()
         self.assertEqual(self.game.location, "tower")
@@ -203,11 +220,14 @@ class GameFlowTests(TestCase):
         self.assertTrue(self.game.is_complete)
         self.assertEqual(self.game.hp, before_hp)
         self.assertFalse(
-            self.game.messages.filter(content__contains="空洞骷髏的攻擊").exists()
+            self.game.messages.filter(
+                content__contains="空洞骷髏的攻擊"
+            ).exists()
         )
 
         with self.assertRaises(ActionError) as caught:
             self.act("combat_attack", rolls=[20])
+
         self.assertIn("已經完成", str(caught.exception))
         self.game.refresh_from_db()
         self.assertEqual(self.game.hp, before_hp)
@@ -226,7 +246,7 @@ class GameFlowTests(TestCase):
         self.game.refresh_from_db()
         self.assertEqual(self.game.hp, 98)
 
-        self.game.hp = 3
+        self.game.hp = 1
         self.game.san = 4
         self.game.save(update_fields=["hp", "san"])
         self.act("combat_defend", rolls=[15])
@@ -244,6 +264,7 @@ class GameFlowTests(TestCase):
         self.act("free", "午夜鐘響時我走出房間。")
         self.game.refresh_from_db()
         self.assertEqual(self.game.san, 0)
+
         self.act("free", "我又在午夜走出門外。")
         self.game.refresh_from_db()
         self.assertEqual(self.game.san, 0)
@@ -275,9 +296,10 @@ class GameFlowTests(TestCase):
             perform_action(
                 self.game,
                 "combat_attack",
-                rng=SequenceRng([20]),
+                rng=SequenceRng([20, 1]),
                 narrator=broken,
             )
+
         self.game.refresh_from_db()
         self.assertEqual(self.game.hp, 80)
         self.assertEqual(self.game.combat["enemy_hp"], 30)
@@ -297,10 +319,17 @@ class GameFlowTests(TestCase):
     def _reach_basement(self):
         self.act("move_shop")
         self.act("ask_bell")
+
+        # 攤位 → 村莊 → 廢祠
+        self.act("move_village")
         self.act("move_ruins")
         self.act("search_ruins", rolls=[15])
+
+        # 廢祠 → 村莊 → 鐘塔
+        self.act("move_village")
         self.act("move_tower")
         self.act("use_key")
+
         self.game.refresh_from_db()
         self.assertTrue(self.game.combat["active"])
         self.assertEqual(self.game.location, "basement")
@@ -317,11 +346,13 @@ class PageTests(TestCase):
         session = self.client.session
         session["ready"] = True
         session.save()
+
         with self.settings():
             from unittest.mock import patch
 
             with patch("ai.services.game_engine.GameMaster") as game_master:
                 game_master.return_value.narrate_opening.return_value = "你醒來了。"
+
                 rejected = self.client.post(
                     reverse("character_create"),
                     {
@@ -354,10 +385,18 @@ class PageTests(TestCase):
     def test_game_page_has_no_broken_image_without_art(self):
         self.assertIsNone(finders.find("ai/images/backgrounds/ashen-village.jpg"))
         self.assertIsNone(static_if_exists("ai/images/ui/logo.png"))
+
         session = self.client.session
         session["ready"] = True
         session.save()
-        create_game(session.session_key, "灰行者", "arcanist", "ollama", narrator=opening)
+        create_game(
+            session.session_key,
+            "灰行者",
+            "arcanist",
+            "ollama",
+            narrator=opening,
+        )
+
         response = self.client.get(reverse("game_play"))
         self.assertContains(response, "灰燼村莊")
         self.assertContains(response, "灰燼落在古老的石板路上")
@@ -372,12 +411,18 @@ class PageTests(TestCase):
         session = self.client.session
         session["ready"] = True
         session.save()
+
         with patch("ai.services.game_engine.GameMaster") as game_master:
             game_master.return_value.narrate_opening.return_value = "你醒來了。"
             self.client.post(
                 reverse("character_create"),
-                {"name": "灰行者", "character_class": "knight", "provider": "ollama"},
+                {
+                    "name": "灰行者",
+                    "character_class": "knight",
+                    "provider": "ollama",
+                },
             )
+
             game_master.return_value.narrate.side_effect = AIError(
                 "無法連接 Ollama，請確認 Ollama 正在執行。"
             )
@@ -391,15 +436,28 @@ class PageTests(TestCase):
         self.assertEqual(game.hp, 100)
         self.assertEqual(game.san, 80)
         self.assertEqual(game.strength, 16)
-        self.assertEqual(game.messages.filter(kind=GameMessage.KIND_PLAYER).count(), 0)
+        self.assertEqual(
+            game.messages.filter(kind=GameMessage.KIND_PLAYER).count(),
+            0,
+        )
 
     def test_missing_csrf_token_is_rejected(self):
         client = Client(enforce_csrf_checks=True)
         session = client.session
         session["ready"] = True
         session.save()
-        create_game(session.session_key, "灰行者", "knight", "ollama", narrator=opening)
-        response = client.post(reverse("game_action"), {"action": "look", "hp": "1"})
+
+        create_game(
+            session.session_key,
+            "灰行者",
+            "knight",
+            "ollama",
+            narrator=opening,
+        )
+        response = client.post(
+            reverse("game_action"),
+            {"action": "look", "hp": "1"},
+        )
         self.assertEqual(response.status_code, 403)
         game = GameSession.objects.get()
         self.assertEqual(game.hp, 100)
