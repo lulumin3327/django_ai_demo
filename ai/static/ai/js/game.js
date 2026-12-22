@@ -4,6 +4,7 @@
     document.querySelectorAll("img[data-fallback]").forEach(function (img) {
         function hide() {
             var frame = img.closest("[data-scene], [data-portrait], [data-item]");
+
             img.remove();
 
             if (!frame) {
@@ -29,8 +30,8 @@
     });
 
     // 2. 設定 HP、SAN、敵人生命條的寬度
-    document.querySelectorAll("[data-width]").forEach(function (element) {
-        var rawValue = element.dataset.width.trim();
+    document.querySelectorAll(".meter-fill[data-width]").forEach(function (meter) {
+        var rawValue = meter.dataset.width.trim();
         var value = Number(rawValue);
 
         if (rawValue === "" || !Number.isFinite(value)) {
@@ -38,7 +39,7 @@
         }
 
         var percentage = Math.max(0, Math.min(100, value));
-        element.style.width = percentage + "%";
+        meter.style.width = percentage + "%";
     });
 
     // 3. 自動捲動至最新遊戲紀錄
