@@ -98,14 +98,16 @@ DC（Difficulty Class）代表行動所需達成的難度值。
 
 ### AI 與遊戲邏輯分工
 
-本專案採用 AI 敘事與後端規則分離的設計：
+本專案採用 AI 敘事與後端規則分離的設計。
 
 **AI 說書人負責：**
+
 - 場景與氣氛描述。
 - NPC 對話。
 - 根據遊戲事件生成敘事內容。
 
 **Python / Django 後端負責：**
+
 - 骰子判定與難度計算。
 - 角色 HP、SAN 與能力值。
 - 背包及物品效果。
@@ -168,8 +170,8 @@ django_ai_demo/
 
 - Python 3.12 或以上版本
 - pip
-- Ollama（使用本地端 AI 模型時）
 - Git（選用）
+- Ollama（使用本地端 AI 模型時）
 
 ### 2. Clone 專案
 
@@ -187,49 +189,64 @@ python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
+Linux / macOS：
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
 ### 4. 安裝套件
 
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
-### 5. 設定 Ollama
+### 5. 設定 AI Provider
 
-安裝並啟動 Ollama，接著下載專案使用的模型：
+本專案支援不同的 AI Provider，可依照執行環境選擇。
 
-```powershell
+#### Ollama
+
+安裝並啟動 [Ollama](https://ollama.com/)，下載專案使用的模型：
+
+```bash
 ollama pull qwen2.5:0.5b
 ```
 
 確認模型已經安裝：
 
-```powershell
+```bash
 ollama list
 ```
 
-本地 Ollama API 預設使用：
+Ollama 預設 API 位址：
 
 ```text
 http://127.0.0.1:11434
 ```
 
-### 6. 設定環境變數
+若 Django 與 Ollama 執行於不同電腦，必須另外設定兩台電腦之間的網路連線，並將 Ollama API 位址調整為 Django 能夠存取的位址。
 
-依照專案設定建立 `.env`，填入需要的 Django 與 AI Provider 環境變數。
+#### OpenAI / NVIDIA
 
 若使用 OpenAI 或 NVIDIA Provider，請依照各 Provider 的程式碼設定對應 API Key。
+
+### 6. 環境變數設定
+
+依照專案設定建立 `.env`，填入需要的 Django 與 AI Provider 環境變數。
 
 **注意：不要將 `.env`、API Key 或 Django Secret Key 上傳至 GitHub。**
 
 ### 7. 資料庫遷移
 
-```powershell
+```bash
 python manage.py migrate
 ```
 
 ### 8. 啟動開發伺服器
 
-```powershell
+```bash
 python manage.py runserver
 ```
 
@@ -241,29 +258,66 @@ http://127.0.0.1:8000/
 
 即可進入遊戲。
 
+## Ollama 遠端連線說明
+
+在目前已驗證的開發環境中，Django 執行於學校 Ubuntu Server，而 Ollama 執行於 Windows 電腦。
+
+由於兩者位於不同電腦，使用 SSH Reverse Tunnel 將 Windows 的 Ollama API 轉接至 Ubuntu 本機端。
+
+目前使用的連線架構：
+
+```text
+Windows Computer
+└── Ollama API :11434
+        │
+        │ SSH Reverse Tunnel
+        ▼
+Ubuntu Server
+└── 127.0.0.1:11435
+        │
+        ▼
+Django AI Provider
+```
+
+Ubuntu 端可透過以下指令測試連線：
+
+```bash
+curl http://127.0.0.1:11435/api/tags
+```
+
+若成功回傳模型資訊，代表連線正常。
+
+**注意事項：**
+
+- SSH Tunnel 必須保持執行，Django 才能透過轉接埠連線至 Ollama。
+- 若使用學校內部網路，可能需要先連接學校 VPN。
+- `11435` 是目前遠端開發環境使用的轉接埠，並非 Ollama 預設埠。
+- 這種遠端連線方式並非專案必要條件；若 Django 與 Ollama 位於同一台電腦，可直接使用本機 API 位址。
+- 實際 API URL 應依照 Django 與 Ollama 的部署位置設定。
+
 ## 執行測試
 
 執行 Django 測試：
 
-```powershell
+```bash
 python manage.py test ai
 ```
 
 執行 AI Provider Mock Tests：
 
-```powershell
+```bash
 python run_mock_tests.py
 ```
 
 檢查 Django 專案：
 
-```powershell
+```bash
 python manage.py check
 ```
 
 檢查 Migration 是否有未建立的變更：
 
-```powershell
+```bash
 python manage.py makemigrations --check --dry-run
 ```
 
@@ -282,6 +336,7 @@ python manage.py makemigrations --check --dry-run
 - [x] HTML / CSS / JavaScript 遊戲介面
 - [x] 基本自動化測試
 - [x] Ollama 本地端模型整合
+- [x] Ollama 遠端連線測試
 
 ## 專案目標
 

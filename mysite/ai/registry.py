@@ -1,3 +1,4 @@
+from django.conf import settings
 
 from ai.exceptions import AIError
 from ai.providers.ollama import OllamaProvider
@@ -20,5 +21,10 @@ def get_provider(name: str):
 
     if provider_class is None:
         raise AIError(f"不支援的 AI Provider：{name}")
+
+    if name == "ollama":
+        return provider_class(
+            base_url=settings.OLLAMA_BASE_URL
+        )
 
     return provider_class()
